@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, Clock, Lightbulb } from 'lucide-react';
+import { TriangleAlert as AlertTriangle, CircleCheck as CheckCircle2, Clock, Lightbulb } from 'lucide-react';
 import { motion } from 'motion/react';
 import { AnalysisResult } from '../types';
 import { generateRecommendations, estimateImpactLevel } from '../services/recommendations';

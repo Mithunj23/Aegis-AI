@@ -1,13 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  BarChart3,
-  TrendingUp,
-  AlertCircle,
-  CheckCircle2,
-  Calendar,
-  Download,
-  Share2
-} from 'lucide-react';
+import { ChartBar as BarChart3, TrendingUp, CircleAlert as AlertCircle, CircleCheck as CheckCircle2, Calendar, Download, Share2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { AnalyticsData, ThreatTrend } from '../types';
 import { getAnalytics, getThreatTrends } from '../services/supabase';

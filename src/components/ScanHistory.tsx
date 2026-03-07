@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, AlertTriangle, TrendingDown, Eye } from 'lucide-react';
+import { Clock, TriangleAlert as AlertTriangle, TrendingDown, Eye } from 'lucide-react';
 import { motion } from 'motion/react';
 import { ThreatScan, RiskLevel } from '../types';
 import { getThreatScans } from '../services/supabase';
