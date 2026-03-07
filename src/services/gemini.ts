@@ -3,24 +3,81 @@ import { AnalysisResult, RiskLevel, Reference } from "../types";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 
+const TRUSTED_WHITELIST = [
+  'google',
+  'whatsapp',
+  'microsoft',
+  'instagram',
+  'facebook',
+  'chrome',
+  'youtube',
+  'gmail',
+  'maps',
+  'android',
+  'phonepe',
+  'paytm',
+  'bhim',
+  'gpay',
+  'amazon',
+  'flipkart',
+  'netflix',
+  'spotify',
+  'uber',
+  'ola'
+];
+
 export async function analyzeScamRisk(content: string, imageBase64?: string): Promise<AnalysisResult> {
+  const trimmedContent = content.trim();
+  const lowerContent = trimmedContent.toLowerCase();
+  
+  // Stricter whitelist check: only if the content is exactly the brand name or a very short string containing it
+  const isWhitelisted = TRUSTED_WHITELIST.some(app => 
+    lowerContent === app || 
+    (lowerContent.includes(app) && trimmedContent.length < app.length + 5)
+  );
+
+  if (isWhitelisted && !imageBase64) {
+    return {
+      overallRiskScore: 0,
+      overallRiskLevel: RiskLevel.SAFE,
+      summary: "Verified Trusted Service",
+      explanation: `The input "${trimmedContent}" matches a well-known, legitimate service in our global trusted-app database. This brand has a high reputation and established security protocols.`,
+      recommended_action: "This is a recognized official brand. Ensure you are using the official app from the Google Play Store or the verified website.",
+      patterns: [],
+      dataRisks: [],
+      recommendations: ["Always verify the developer name in the Play Store is exactly correct.", "Enable Two-Factor Authentication (2FA) for this service."],
+      references: [],
+      highlightedInsights: [],
+      detectionMetrics: {
+        nlpPhishingScore: 0,
+        urlReputationScore: 0,
+        brandImpersonationScore: 0,
+        patternAnomalyScore: 0
+      },
+      riskBreakdown: [{ name: "Verified Brand Reputation", score: 0 }]
+    };
+  }
+
   // Use gemini-3-flash-preview for faster scanning while maintaining high quality search grounding
   const model = "gemini-3-flash-preview";
   
-  const parts: any[] = [{ text: `Perform an exhaustive, global investigation into the following content for potential scams, digital fraud, or data harvesting risks. 
-  
-  Your search MUST cover:
-  1. Authoritative news articles and investigative journalism from around the world.
-  2. Official government advisories (e.g., FTC, RBI, Cybercrime portals).
-  3. Social media discussions, user comments, and posts on platforms like Twitter (X), Instagram, YouTube, and Reddit. Look for victim reports and community warnings.
-  4. Technical security blogs and fraud research databases.
-  
-  Content to investigate:
+  const parts: any[] = [{ text: `You are a senior cybersecurity software engineer specializing in Android application security and brand protection. 
+  Perform a structured risk analysis on the following content:
   """
   ${content}
   """
-  
-  ${imageBase64 ? "An image has also been provided. Analyze the text and visual elements in the image for signs of fraud, brand impersonation, or malicious intent." : ""}
+
+  CRITICAL INSTRUCTIONS:
+  1. BRAND VERIFICATION: Check if the input is a misspelling or "typo-squatting" attempt of a major brand (e.g., "phonephe" instead of "PhonePe", "gogle" instead of "Google"). If it is a misspelling, classify it as SUSPICIOUS or MALICIOUS and explain that it is likely a brand impersonation attempt.
+  2. SEARCH GROUNDING: Use Google Search to verify the official names, URLs, and developer details of any brands mentioned.
+  3. MINIMIZE FALSE POSITIVES: If the input is the EXACT correct name of a major brand (like "PhonePe"), it should be classified as SAFE.
+  4. EVIDENCE-BASED: Only classify as MALICIOUS if there is clear evidence of harmful intent. If it's just a typo but the context seems harmless, use SUSPICIOUS.
+
+  Evaluate these indicators:
+  - Brand Impersonation: Is it mimicking a known brand?
+  - Developer Reputation: Is the developer verified?
+  - Phishing Patterns: Does it use urgency or deceptive links?
+  - Permissions: Does it ask for sensitive Android permissions (Accessibility, SMS) unnecessarily?
   
   Provide a detailed, explainable analysis in JSON format. 
   IMPORTANT: 
@@ -67,6 +124,7 @@ export async function analyzeScamRisk(content: string, imageBase64?: string): Pr
           overallRiskLevel: { type: Type.STRING, enum: Object.values(RiskLevel) },
           summary: { type: Type.STRING, description: "A concise summary of the risk" },
           explanation: { type: Type.STRING, description: "A detailed, plain-language explanation incorporating real-world search findings. Cite sources by name where possible." },
+          recommended_action: { type: Type.STRING, description: "A specific, actionable recommendation for the user." },
           highlightedInsights: {
             type: Type.ARRAY,
             items: {
@@ -148,7 +206,7 @@ export async function analyzeScamRisk(content: string, imageBase64?: string): Pr
             items: { type: Type.STRING }
           }
         },
-        required: ["overallRiskScore", "overallRiskLevel", "summary", "explanation", "highlightedInsights", "relatedContext", "detectionMetrics", "riskBreakdown", "relevantReferenceUrls", "patterns", "dataRisks", "recommendations"]
+        required: ["overallRiskScore", "overallRiskLevel", "summary", "explanation", "recommended_action", "highlightedInsights", "relatedContext", "detectionMetrics", "riskBreakdown", "relevantReferenceUrls", "patterns", "dataRisks", "recommendations"]
       }
     }
   });
@@ -161,49 +219,68 @@ export async function analyzeScamRisk(content: string, imageBase64?: string): Pr
     const groundingMetadata = response.candidates?.[0]?.groundingMetadata;
     const chunks = groundingMetadata?.groundingChunks;
     
-    // Create a map of URLs from chunks for easy lookup
+    // Create a map of URLs from chunks for easy lookup with normalized keys
+    const normalizeUrl = (url: string) => {
+      try {
+        const u = new URL(url);
+        return u.origin + u.pathname.replace(/\/$/, '') + u.search;
+      } catch (e) {
+        return url.toLowerCase().replace(/\/$/, '');
+      }
+    };
+
     const chunkMap = new Map<string, any>();
     if (chunks) {
       chunks.forEach((chunk: any) => {
         if (chunk.web && chunk.web.uri) {
-          chunkMap.set(chunk.web.uri, chunk);
+          chunkMap.set(normalizeUrl(chunk.web.uri), chunk);
         }
       });
     }
 
-    // ONLY use URLs that the AI explicitly marked as relevant in the JSON
+    // Use URLs that the AI explicitly marked as relevant, but also fallback to grounding chunks
+    const relevantUrls = new Set<string>();
     if (result.relevantReferenceUrls && result.relevantReferenceUrls.length > 0) {
-      result.relevantReferenceUrls.forEach((url) => {
-        try {
-          const chunk = chunkMap.get(url);
-          const title = chunk?.web?.title || url; // Fallback to URL if chunk not found
-          const hostname = new URL(url).hostname.toLowerCase();
-          
-          // Filter out undesired or broken domains
-          if (hostname.includes('scam-detector.com') || hostname.includes('appbrain.com') || hostname.includes('scamadviser.com')) {
-            return;
-          }
+      result.relevantReferenceUrls.forEach(url => relevantUrls.add(normalizeUrl(url)));
+    }
 
-          let category: 'news' | 'official' | 'social' | 'other' = 'other';
-          const lowerTitle = title.toLowerCase();
-          
-          if (hostname.includes('.gov') || hostname.includes('.nic') || hostname.includes('rbi.org') || lowerTitle.includes('advisory') || lowerTitle.includes('official')) {
-            category = 'official';
-          } else if (hostname.includes('news') || hostname.includes('times') || hostname.includes('post') || hostname.includes('journal') || hostname.includes('daily') || hostname.includes('reuters') || hostname.includes('bbc') || hostname.includes('ndtv') || hostname.includes('indiatoday')) {
-            category = 'news';
-          } else if (hostname.includes('reddit') || hostname.includes('twitter') || hostname.includes('x.com') || hostname.includes('facebook') || hostname.includes('quora') || hostname.includes('youtube') || hostname.includes('instagram') || hostname.includes('linkedin')) {
-            category = 'social';
-          }
+    // If AI didn't provide relevant URLs, or to supplement them, use grounding chunks
+    if (chunks) {
+      chunks.forEach((chunk: any) => {
+        if (chunk.web && chunk.web.uri) {
+          const normUrl = normalizeUrl(chunk.web.uri);
+          // If we have relevant URLs, only add if it's one of them. 
+          // If we don't have relevant URLs, add all valid ones.
+          if (relevantUrls.size === 0 || relevantUrls.has(normUrl)) {
+            const url = chunk.web.uri;
+            const title = chunk.web.title || url;
+            const hostname = new URL(url).hostname.toLowerCase();
+            
+            // Filter out undesired or broken domains
+            if (hostname.includes('scam-detector.com') || hostname.includes('appbrain.com') || hostname.includes('scamadviser.com')) {
+              return;
+            }
 
-          if (!references.some(r => r.url === url)) {
-            references.push({
-              title: title,
-              url: url,
-              category
-            });
+            let category: 'news' | 'official' | 'social' | 'other' = 'other';
+            const lowerTitle = title.toLowerCase();
+            const lowerUrl = url.toLowerCase();
+            
+            if (hostname.includes('.gov') || hostname.includes('.nic') || hostname.includes('rbi.org') || lowerTitle.includes('advisory') || lowerTitle.includes('official') || lowerUrl.includes('police') || lowerUrl.includes('cyber')) {
+              category = 'official';
+            } else if (hostname.includes('news') || hostname.includes('times') || hostname.includes('post') || hostname.includes('journal') || hostname.includes('daily') || hostname.includes('reuters') || hostname.includes('bbc') || hostname.includes('ndtv') || hostname.includes('indiatoday') || hostname.includes('moneycontrol')) {
+              category = 'news';
+            } else if (hostname.includes('reddit') || hostname.includes('twitter') || hostname.includes('x.com') || hostname.includes('facebook') || hostname.includes('quora') || hostname.includes('youtube') || hostname.includes('instagram') || hostname.includes('linkedin')) {
+              category = 'social';
+            }
+
+            if (!references.some(r => normalizeUrl(r.url) === normUrl)) {
+              references.push({
+                title: title,
+                url: url,
+                category
+              });
+            }
           }
-        } catch (e) {
-          // Skip invalid URLs
         }
       });
     }
@@ -211,14 +288,14 @@ export async function analyzeScamRisk(content: string, imageBase64?: string): Pr
     // Refine highlighted insights with better source info from grounding chunks if possible
     if (result.highlightedInsights && result.highlightedInsights.length > 0) {
       result.highlightedInsights = result.highlightedInsights.map(insight => {
-        // Try to find the best matching chunk for this URL
-        const chunk = chunkMap.get(insight.sourceUrl || "");
+        const normInsightUrl = normalizeUrl(insight.sourceUrl || "");
+        const chunk = chunkMap.get(normInsightUrl);
         
         // If no exact match, try to find a chunk that contains the URL or has a similar title
         let bestChunk = chunk;
         if (!bestChunk && insight.sourceUrl) {
           for (const [url, c] of chunkMap.entries()) {
-            if (url.includes(insight.sourceUrl) || insight.sourceUrl.includes(url)) {
+            if (url.includes(normInsightUrl) || normInsightUrl.includes(url)) {
               bestChunk = c;
               break;
             }

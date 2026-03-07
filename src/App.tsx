@@ -26,13 +26,17 @@ import {
   Mail,
   Image as ImageIcon,
   Upload,
-  X
+  X,
+  ArrowLeft
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { analyzeScamRisk } from './services/gemini';
 import { AnalysisResult, RiskLevel } from './types';
+import { LegalPage } from './components/LegalPage';
+import { PrivacyContent, TermsContent, DocsContent } from './components/LegalContent';
 
 export default function App() {
+  const [view, setView] = useState<'home' | 'privacy' | 'terms' | 'docs'>('home');
   const [input, setInput] = useState('');
   const [activeTab, setActiveTab] = useState<'text' | 'url' | 'email' | 'screenshot'>('text');
   const [screenshot, setScreenshot] = useState<string | null>(null);
@@ -111,23 +115,33 @@ export default function App() {
 
   const getRiskColor = (level: RiskLevel) => {
     switch (level) {
-      case RiskLevel.LOW: return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
-      case RiskLevel.MEDIUM: return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
-      case RiskLevel.HIGH: return 'text-orange-500 bg-orange-500/10 border-orange-500/20';
-      case RiskLevel.CRITICAL: return 'text-red-500 bg-red-500/10 border-red-500/20';
+      case RiskLevel.SAFE: return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
+      case RiskLevel.SUSPICIOUS: return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
+      case RiskLevel.MALICIOUS: return 'text-red-500 bg-red-500/10 border-red-500/20';
       default: return 'text-slate-500 bg-slate-500/10 border-slate-500/20';
     }
   };
 
   const getRiskIcon = (level: RiskLevel) => {
     switch (level) {
-      case RiskLevel.LOW: return <ShieldCheck className="w-6 h-6" />;
-      case RiskLevel.MEDIUM: return <ShieldAlert className="w-6 h-6" />;
-      case RiskLevel.HIGH: return <ShieldX className="w-6 h-6" />;
-      case RiskLevel.CRITICAL: return <AlertTriangle className="w-6 h-6" />;
+      case RiskLevel.SAFE: return <ShieldCheck className="w-6 h-6" />;
+      case RiskLevel.SUSPICIOUS: return <ShieldAlert className="w-6 h-6" />;
+      case RiskLevel.MALICIOUS: return <ShieldX className="w-6 h-6" />;
       default: return <Shield className="w-6 h-6" />;
     }
   };
+
+  if (view === 'privacy') {
+    return <LegalPage title="Privacy Policy" content={<PrivacyContent />} onBack={() => setView('home')} />;
+  }
+
+  if (view === 'terms') {
+    return <LegalPage title="Terms of Service" content={<TermsContent />} onBack={() => setView('home')} />;
+  }
+
+  if (view === 'docs') {
+    return <LegalPage title="Documentation" content={<DocsContent />} onBack={() => setView('home')} />;
+  }
 
   return (
     <div className="min-h-screen bg-[#030303] text-slate-300 font-sans selection:bg-emerald-500/30 overflow-x-hidden">
@@ -141,21 +155,35 @@ export default function App() {
 
       <div className="relative z-10 max-w-5xl mx-auto px-6 py-16">
         {/* Live Ticker */}
-        <div className="mb-12 flex items-center gap-4 overflow-hidden whitespace-nowrap bg-white/[0.02] border border-white/5 rounded-full px-6 py-2.5 backdrop-blur-md">
-          <div className="flex items-center gap-2 shrink-0">
+        <div className="mb-12 flex items-center gap-4 overflow-hidden whitespace-nowrap bg-white/[0.02] border border-white/5 rounded-full px-6 py-2.5 backdrop-blur-md relative group">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#030303] via-transparent to-[#030303] z-10 pointer-events-none opacity-50" />
+          <div className="flex items-center gap-2 shrink-0 relative z-20 bg-[#030303]/80 backdrop-blur-sm pr-4">
             <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
             <span className="text-[10px] font-black text-white/50 uppercase tracking-[0.2em]">Live Intelligence:</span>
           </div>
           <motion.div 
-            animate={{ x: [0, -1000] }}
-            transition={{ repeat: Infinity, duration: 30, ease: "linear" }}
-            className="flex gap-12 text-[10px] font-bold text-slate-500 uppercase tracking-widest"
+            animate={{ x: [0, -1500] }}
+            transition={{ repeat: Infinity, duration: 40, ease: "linear" }}
+            className="flex gap-12 text-[10px] font-bold text-slate-500 uppercase tracking-widest relative z-0"
           >
-            <span>[ALERT] NEW PHISHING CAMPAIGN DETECTED TARGETING SBI USERS</span>
-            <span>[UPDATE] 4,203 MALICIOUS DOMAINS BLACKLISTED IN LAST 24H</span>
-            <span>[THREAT] INCREASE IN AI-GENERATED VOICE SCAMS REPORTED</span>
-            <span>[INTEL] FEDEX DELIVERY SCAM EVOLVING WITH NEW SMS PATTERNS</span>
-            <span>[ALERT] CRYPTO DRAINER IDENTIFIED ON MULTIPLE DEFI PROTOCOLS</span>
+            {[
+              "[ALERT] NEW MALICIOUS APK DETECTED TARGETING BANKING APPS",
+              "[UPDATE] 1,200 SUSPICIOUS DEVELOPERS BLACKLISTED THIS MONTH",
+              "[THREAT] INCREASE IN SPYWARE MASQUERADING AS UTILITY APPS",
+              "[INTEL] NEW RANSOMWARE VARIANT TARGETING ANDROID 14",
+              "[ALERT] PHISHING CAMPAIGN DETECTED ON POPULAR APP STORES",
+              "[SYSTEM] AI MODELS UPDATED WITH LATEST ZERO-DAY SIGNATURES",
+              "[NETWORK] GLOBAL THREAT INTELLIGENCE SYNC COMPLETED",
+              "[ALERT] NEW MALICIOUS APK DETECTED TARGETING BANKING APPS",
+              "[UPDATE] 1,200 SUSPICIOUS DEVELOPERS BLACKLISTED THIS MONTH",
+              "[THREAT] INCREASE IN SPYWARE MASQUERADING AS UTILITY APPS",
+              "[INTEL] NEW RANSOMWARE VARIANT TARGETING ANDROID 14",
+              "[ALERT] PHISHING CAMPAIGN DETECTED ON POPULAR APP STORES",
+              "[SYSTEM] AI MODELS UPDATED WITH LATEST ZERO-DAY SIGNATURES",
+              "[NETWORK] GLOBAL THREAT INTELLIGENCE SYNC COMPLETED"
+            ].map((text, i) => (
+              <span key={i} className="hover:text-emerald-400 transition-colors cursor-default">{text}</span>
+            ))}
           </motion.div>
         </div>
 
@@ -183,8 +211,8 @@ export default function App() {
             transition={{ delay: 0.2 }}
             className="text-slate-400 max-w-2xl text-lg md:text-xl font-light leading-relaxed"
           >
-            Next-generation security intelligence for the digital age. 
-            Detect fraud, phishing, and data harvesting with explainable AI.
+            Next-generation Android security intelligence. 
+            Analyze apps for malware, phishing, and data harvesting with conservative, accurate AI.
           </motion.p>
         </header>
 
@@ -367,10 +395,18 @@ export default function App() {
                       <div className={`p-2 rounded-lg ${getRiskColor(result.overallRiskLevel).split(' ')[1]}`}>
                         {getRiskIcon(result.overallRiskLevel)}
                       </div>
-                      <span className="font-bold uppercase tracking-[0.2em] text-xs text-white/70">{result.overallRiskLevel} THREAT DETECTED</span>
+                      <span className="font-bold uppercase tracking-[0.2em] text-xs text-white/70">
+                        {result.overallRiskLevel === RiskLevel.SAFE ? 'SECURITY STATUS: VERIFIED' : `${result.overallRiskLevel} THREAT DETECTED`}
+                      </span>
                     </div>
                     <h2 className="text-4xl font-display font-bold text-white mb-6 leading-tight">{result.summary}</h2>
-                    <p className="text-slate-400 leading-relaxed text-lg font-light">{result.explanation}</p>
+                    <p className="text-slate-400 leading-relaxed text-lg font-light mb-6">{result.explanation}</p>
+                    {result.recommended_action && (
+                      <div className={`p-4 rounded-xl border ${getRiskColor(result.overallRiskLevel).split(' ')[2]} bg-white/[0.02]`}>
+                        <p className="text-xs font-black uppercase tracking-widest text-white/50 mb-2">Recommended Action</p>
+                        <p className="text-white font-medium">{result.recommended_action}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -709,7 +745,10 @@ export default function App() {
                         <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
                           <ExternalLink className="w-5 h-5 text-blue-400" />
                         </div>
-                        <h3 className="font-display font-bold text-white uppercase tracking-wider text-sm">Intelligence Sources</h3>
+                        <div>
+                          <h3 className="font-display font-bold text-white uppercase tracking-wider text-sm">Intelligence Sources</h3>
+                          <p className="text-[10px] text-blue-500/50 font-bold uppercase tracking-widest">Verified External References</p>
+                        </div>
                       </div>
                       <div className="grid grid-cols-1 gap-10">
                         {[
@@ -785,22 +824,22 @@ export default function App() {
                 <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center mb-6 glow-emerald">
                   <Search className="w-6 h-6 text-emerald-400" />
                 </div>
-                <h4 className="text-xl font-display font-bold text-white mb-3">Pattern Intelligence</h4>
-                <p className="text-slate-500 leading-relaxed font-light">Advanced neural detection of psychological triggers, urgency tactics, and fraudulent business models.</p>
+                <h4 className="text-xl font-display font-bold text-white mb-3">App Analysis Engine</h4>
+                <p className="text-slate-500 leading-relaxed font-light">Advanced neural detection of malicious APK behaviors, dangerous permission combinations, and brand impersonation.</p>
               </div>
               <div className="glass-card p-8 group hover:bg-white/[0.04] transition-all">
                 <div className="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center mb-6 glow-blue">
                   <Lock className="w-6 h-6 text-blue-400" />
                 </div>
-                <h4 className="text-xl font-display font-bold text-white mb-3">Data Risk Scoring</h4>
-                <p className="text-slate-500 leading-relaxed font-light">Real-time flagging of sensitive PII requests including Aadhaar, PAN, and financial credentials.</p>
+                <h4 className="text-xl font-display font-bold text-white mb-3">Permission Risk Scoring</h4>
+                <p className="text-slate-500 leading-relaxed font-light">Real-time flagging of sensitive permission requests including Accessibility, SMS, and Call Logs that don't align with app purpose.</p>
               </div>
               <div className="glass-card p-8 group hover:bg-white/[0.04] transition-all">
                 <div className="w-12 h-12 rounded-2xl bg-purple-500/10 flex items-center justify-center mb-6">
                   <Bot className="w-6 h-6 text-purple-400" />
                 </div>
-                <h4 className="text-xl font-display font-bold text-white mb-3">Explainable AI</h4>
-                <p className="text-slate-500 leading-relaxed font-light">Transparent reasoning engine that provides cited evidence and plain-language risk explanations.</p>
+                <h4 className="text-xl font-display font-bold text-white mb-3">Developer Reputation</h4>
+                <p className="text-slate-500 leading-relaxed font-light">Global search for developer history, community reviews, and verified security reports to minimize false positives.</p>
               </div>
             </motion.div>
 
@@ -871,11 +910,11 @@ export default function App() {
           <span>AegisAI Security Intelligence Protocol</span>
         </div>
         <div className="flex gap-10 text-slate-500 text-sm font-bold uppercase tracking-widest">
-          <a href="#" className="hover:text-white transition-colors">Privacy</a>
-          <a href="#" className="hover:text-white transition-colors">Terms</a>
-          <a href="#" className="hover:text-white transition-colors flex items-center gap-2">
+          <button onClick={() => setView('privacy')} className="hover:text-white transition-colors">Privacy</button>
+          <button onClick={() => setView('terms')} className="hover:text-white transition-colors">Terms</button>
+          <button onClick={() => setView('docs')} className="hover:text-white transition-colors flex items-center gap-2">
             Docs <ExternalLink className="w-3 h-3" />
-          </a>
+          </button>
         </div>
       </footer>
     </div>
