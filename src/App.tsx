@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   Shield, 
   ShieldAlert, 
@@ -26,14 +26,7 @@ import {
   Mail,
   Image as ImageIcon,
   Upload,
-  X,
-  Activity,
-  MessageSquare,
-  MessageCircle,
-  Send,
-  Phone,
-  Globe,
-  Radar
+  X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { analyzeScamRisk } from './services/gemini';
@@ -98,33 +91,6 @@ export default function App() {
     return () => window.removeEventListener('paste', handlePaste);
   }, [activeTab]);
 
-  const [liveThreats, setLiveThreats] = useState([
-    { id: 1, time: '09:40', type: 'Fake Bank SMS', platform: 'SMS', severity: 'high' },
-    { id: 2, time: '09:42', type: 'Crypto Scam', platform: 'Telegram', severity: 'medium' },
-    { id: 3, time: '09:45', type: 'Investment Scam', platform: 'WhatsApp', severity: 'high' },
-    { id: 4, time: '09:50', type: 'Phishing Link', platform: 'Email', severity: 'low' },
-  ]);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const types = ['Fake KYC Update', 'Job Offer Scam', 'Electricity Bill Fraud', 'Lottery Win SMS', 'Remote Access Scam'];
-      const platforms = ['SMS', 'WhatsApp', 'Telegram', 'Email', 'Phone Call'];
-      const severities = ['high', 'medium', 'low'];
-      
-      const newThreat = {
-        id: Date.now(),
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        type: types[Math.floor(Math.random() * types.length)],
-        platform: platforms[Math.floor(Math.random() * platforms.length)],
-        severity: severities[Math.floor(Math.random() * severities.length)]
-      };
-
-      setLiveThreats(prev => [newThreat, ...prev.slice(0, 5)]);
-    }, 8000);
-
-    return () => clearInterval(interval);
-  }, []);
-
   const handleAnalyze = async () => {
     if (activeTab === 'screenshot' && !screenshot) return;
     if (activeTab !== 'screenshot' && !input.trim()) return;
@@ -165,32 +131,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#030303] text-slate-300 font-sans selection:bg-emerald-500/30 overflow-x-hidden">
-      {/* Live Intelligence Ticker */}
-      <div className="fixed top-0 left-0 right-0 bg-emerald-500/5 backdrop-blur-md border-b border-white/5 py-2 overflow-hidden whitespace-nowrap z-[100]">
-        <div className="flex animate-marquee">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="flex items-center gap-12 px-6">
-              <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400/70">
-                <Activity className="w-3 h-3" />
-                Live Threat: Fake SBI KYC SMS in Mumbai
-              </span>
-              <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-blue-400/70">
-                <Activity className="w-3 h-3" />
-                New Phishing Domain: angel-one-login.xyz flagged
-              </span>
-              <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-purple-400/70">
-                <Activity className="w-3 h-3" />
-                Telegram Bot Scam: "Crypto-Airdrop-2024" active
-              </span>
-              <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-orange-400/70">
-                <Activity className="w-3 h-3" />
-                Investment Fraud: "Quick-Profit-WhatsApp" reported
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Advanced Background Layer */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
         <div className="absolute inset-0 bg-grid opacity-[0.15]" />
@@ -199,7 +139,7 @@ export default function App() {
         <div className="absolute -bottom-[10%] left-[20%] w-[40%] h-[40%] bg-purple-600/5 blur-[140px] rounded-full" />
       </div>
 
-      <div className="relative z-10 max-w-5xl mx-auto px-6 pt-24 pb-16">
+      <div className="relative z-10 max-w-5xl mx-auto px-6 py-16">
         {/* Live Ticker */}
         <div className="mb-12 flex items-center gap-4 overflow-hidden whitespace-nowrap bg-white/[0.02] border border-white/5 rounded-full px-6 py-2.5 backdrop-blur-md">
           <div className="flex items-center gap-2 shrink-0">
@@ -388,141 +328,6 @@ export default function App() {
                   </>
                 )}
               </button>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Persistent Live Intelligence Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mb-32 mt-20"
-        >
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-red-500/10 flex items-center justify-center glow-red">
-                <Activity className="w-6 h-6 text-red-400 animate-pulse" />
-              </div>
-              <div>
-                <h2 className="text-2xl font-display font-bold text-white tracking-tight">Global Threat Intelligence</h2>
-                <p className="text-slate-500 text-[10px] uppercase tracking-[0.3em] font-black">Real-time SOC Monitoring Active</p>
-              </div>
-            </div>
-            <div className="hidden md:flex items-center gap-6">
-              <div className="flex flex-col items-end">
-                <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">Active Nodes</span>
-                <span className="text-white font-mono text-sm">1,204</span>
-              </div>
-              <div className="flex flex-col items-end">
-                <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">Threats Blocked</span>
-                <span className="text-emerald-400 font-mono text-sm">42.8k</span>
-              </div>
-              <div className="h-8 w-px bg-white/5" />
-              <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/10 border border-red-500/20">
-                <div className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-                <span className="text-[10px] font-black text-red-400 uppercase tracking-widest">Live Feed</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Threat Map (Simulated) */}
-            <div className="lg:col-span-1 glass-card p-6 relative overflow-hidden group">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-blue-400" />
-                  <span className="text-[10px] font-black text-white/70 uppercase tracking-widest">Attack Vectors</span>
-                </div>
-                <Radar className="w-4 h-4 text-emerald-500 animate-spin-slow" />
-              </div>
-              
-              <div className="relative h-48 bg-white/[0.01] rounded-2xl border border-white/5 flex items-center justify-center overflow-hidden">
-                {/* Simulated Map Dots */}
-                <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-500/20 via-transparent to-transparent" />
-                <div className="grid grid-cols-8 grid-rows-4 gap-4 opacity-30">
-                  {[...Array(32)].map((_, i) => (
-                    <div key={i} className={`w-1 h-1 rounded-full ${Math.random() > 0.7 ? 'bg-red-500 animate-pulse' : 'bg-slate-700'}`} />
-                  ))}
-                </div>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-32 h-32 rounded-full border border-blue-500/10 animate-ping" />
-                  <div className="absolute w-24 h-24 rounded-full border border-blue-500/5 animate-ping" style={{ animationDelay: '1s' }} />
-                </div>
-                <div className="z-10 text-center">
-                  <p className="text-[10px] font-black text-blue-400 uppercase tracking-[0.2em] mb-1">Global Scan</p>
-                  <p className="text-white font-mono text-xs">84.2% Coverage</p>
-                </div>
-              </div>
-
-              <div className="mt-6 space-y-3">
-                {[
-                  { label: 'Asia Pacific', val: '42%', color: 'bg-emerald-500' },
-                  { label: 'North America', val: '28%', color: 'bg-blue-500' },
-                  { label: 'Europe', val: '18%', color: 'bg-purple-500' }
-                ].map((region) => (
-                  <div key={region.label} className="space-y-1">
-                    <div className="flex justify-between text-[9px] font-black uppercase tracking-widest text-slate-500">
-                      <span>{region.label}</span>
-                      <span className="text-white">{region.val}</span>
-                    </div>
-                    <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
-                      <motion.div 
-                        initial={{ width: 0 }}
-                        whileInView={{ width: region.val }}
-                        className={`h-full ${region.color}`}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Live Feed Table */}
-            <div className="lg:col-span-2 glass-card overflow-hidden border-white/5">
-              <div className="grid grid-cols-4 gap-4 p-4 border-b border-white/5 bg-white/[0.02] text-[10px] font-black uppercase tracking-widest text-slate-500">
-                <div>Time</div>
-                <div>Scam Type</div>
-                <div>Platform</div>
-                <div className="text-right">Severity</div>
-              </div>
-              <div className="divide-y divide-white/5">
-                <AnimatePresence initial={false}>
-                  {liveThreats.map((threat) => (
-                    <motion.div
-                      key={threat.id}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 20 }}
-                      className="grid grid-cols-4 gap-4 p-4 items-center hover:bg-white/[0.01] transition-colors group"
-                    >
-                      <div className="font-mono text-xs text-slate-400 group-hover:text-emerald-400 transition-colors">{threat.time}</div>
-                      <div className="text-sm font-bold text-white group-hover:text-emerald-400 transition-colors">{threat.type}</div>
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center">
-                          {threat.platform === 'SMS' && <MessageSquare className="w-3 h-3 text-blue-400" />}
-                          {threat.platform === 'WhatsApp' && <MessageCircle className="w-3 h-3 text-emerald-400" />}
-                          {threat.platform === 'Telegram' && <Send className="w-3 h-3 text-blue-400" />}
-                          {threat.platform === 'Email' && <Mail className="w-3 h-3 text-purple-400" />}
-                          {threat.platform === 'Phone Call' && <Phone className="w-3 h-3 text-orange-400" />}
-                        </div>
-                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{threat.platform}</span>
-                      </div>
-                      <div className="text-right">
-                        <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-tighter ${
-                          threat.severity === 'high' ? 'bg-red-500/10 text-red-400' :
-                          threat.severity === 'medium' ? 'bg-orange-500/10 text-orange-400' :
-                          'bg-blue-500/10 text-blue-400'
-                        }`}>
-                          {threat.severity === 'high' ? 'Critical' : 
-                           threat.severity === 'medium' ? 'Moderate' : 
-                           'Low Risk'}
-                        </span>
-                      </div>
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-              </div>
             </div>
           </div>
         </motion.div>
